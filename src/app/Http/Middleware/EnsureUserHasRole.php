@@ -19,6 +19,10 @@ class EnsureUserHasRole
         $user = $request->user();
 
         if (! $user || ! $user->hasRole(...$roles)) {
+            if (! $request->expectsJson() && ! $request->is('api/*')) {
+                abort(Response::HTTP_FORBIDDEN, 'No tienes permisos para esta acción.');
+            }
+
             return response()->json([
                 'message' => 'No tienes permisos para esta acción.',
                 'required_roles' => $roles,

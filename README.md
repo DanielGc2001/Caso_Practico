@@ -130,14 +130,26 @@ Usuarios del seeder (password `password`): `ana@andes.test` (admin), `rita@andes
 `lucia@pacifico.test` (huésped del Pacífico).
 
 La colección `postman/Reservas-Hotel-SaaS.postman_collection.json` recorre el flujo completo y los casos de error.
-En la web, cada hotel tiene su página **Reservas** en `http://andes.localhost:8000/reservations` y
-`http://pacifico.localhost:8000/reservations`.
+### Interfaz web (Reservia)
+
+Cada hotel entra por su subdominio: `http://andes.localhost:8000` y `http://pacifico.localhost:8000`.
+La barra superior muestra el hotel actual y el botón ☰ abre el menú lateral con las opciones según el rol.
+
+| Ruta | Personal (admin / recepción) | Huésped |
+|---|---|---|
+| `/panel` | Panel del hotel: ingresos, huéspedes alojados, llegadas de hoy, ocupación, reservas por estado, agenda y ocupación por tipo | Mi panel: total gastado, próxima llegada, por pagar, últimas reservas |
+| `/habitaciones` | Catálogo de tipos en tarjetas con disponibilidad por fechas; el admin agrega/edita tipos, agrega habitaciones y las pone en mantenimiento | Catálogo con disponibilidad y botón **Reservar** |
+| `/reservas` | Tablero tipo kanban (Pendiente → Confirmada → En curso → Finalizada) con Registrar pago, Check-in, Check-out, Cancelar, botón **Liberar reservas vencidas** y tabla de canceladas | Mis reservas con **Pagar** y **Cancelar** |
+
+`/dashboard` redirige a `/panel`.
 
 Pruebas automáticas:
 
 ```bash
 docker compose exec -T app php artisan test
 ```
+
+Son 86 pruebas (API, servicio, concurrencia, aislamiento entre hoteles y pantallas web).
 
 ## Comandos útiles
 

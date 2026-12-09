@@ -17,33 +17,51 @@ use Illuminate\View\View;
  * Vista web (Blade) del mismo flujo de reservas que expone la API.
  * Reutiliza el ReservationService: la lógica de negocio vive en un solo
  * lugar y los dos "frontends" (web por subdominio y API con JWT) la invocan.
+ *
+ *   Personal → tablero por estados (pendiente, confirmada, en curso, finalizada).
+ *   Huésped  → "Mis reservas".
  */
 class ReservationController extends Controller
 {
+    private const WITH = ['user', 'stays.room', 'stays.roomType'];
+
     public function __construct(private readonly ReservationService $reservations)
     {
     }
 
-    public function index(Request $request, TenantManager $tenancy): View
+    public function index(Request $request): View
     {
-        $checkIn = $request->query('check_in', today()->toDateString());
-        $checkOut = $request->query('check_out', today()->addDay()->toDateString());
+        $user = $request->user();
 
-        try {
-            $availability = $this->reservations->availability($checkIn, $checkOut);
-        } catch (ReservationException) {
-            $availability = collect();
+        if (! $user->isStaff()) {
+            return view('reservations.mine', [
+                'reservations' => Reservation::where('user_id', $user->id)
+                    ->with(self::WITH)
+                    ->latest('id')
+                    ->paginate(15),
+            ]);
         }
 
-        return view('reservations.index', [
-            'tenant' => $tenancy->tenant(),
-            'reservations' => Reservation::visibleTo($request->user())
-                ->with(['stays.room', 'user'])
-                ->orderByDesc('check_in')
-                ->paginate(10),
-            'availability' => $availability,
-            'checkIn' => $checkIn,
-            'checkOut' => $checkOut,
+        $columns = [
+            ReservationStatus::Pendiente->value => Reservation::with(self::WITH)
+                ->where('status', ReservationStatus::Pendiente)->orderBy('created_at')->get(),
+            ReservationStatus::Confirmada->value => Reservation::with(self::WITH)
+                ->where('status', ReservationStatus::Confirmada)->orderBy('check_in')->get(),
+            ReservationStatus::EnCurso->value => Reservation::with(self::WITH)
+                ->where('status', ReservationStatus::EnCurso)->orderBy('check_out')->get(),
+            ReservationStatus::Finalizada->value => Reservation::with(self::WITH)
+                ->where('status', ReservationStatus::Finalizada)->latest('checked_out_at')->take(8)->get(),
+        ];
+
+        $cancelled = Reservation::with(['user', 'history'])
+            ->where('status', ReservationStatus::Cancelada)
+            ->latest('cancelled_at')
+            ->take(10)
+            ->get();
+
+        return view('reservations.board', [
+            'columns' => $columns,
+            'cancelled' => $cancelled,
         ]);
     }
 
@@ -55,17 +73,25 @@ class ReservationController extends Controller
             'guests' => ['required', 'integer', 'min:1', 'max:50'],
             'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
+        ], [
+            'check_in.after_or_equal' => 'La fecha de llegada no puede estar en el pasado.',
+            'check_out.after' => 'La fecha de salida debe ser posterior a la de llegada.',
         ]);
 
-        return $this->attempt(function () use ($request, $data) {
+        try {
             $reservation = $this->reservations->placeReservation(
                 $request->user(), $data['check_in'], $data['check_out'],
                 [['room_type_id' => $data['room_type_id'], 'quantity' => $data['quantity']]],
                 (int) $data['guests'],
             )['reservation'];
+        } catch (ReservationException $e) {
+            return back()->withErrors(['reservation' => $e->getMessage()]);
+        }
 
-            return "Reserva {$reservation->code} creada. Total \${$reservation->total}.";
-        });
+        $minutes = config('reservations.pending_ttl_minutes');
+
+        return redirect()->route('reservations.index')
+            ->with('status', "Reserva {$reservation->code} creada por \${$reservation->total}. Tienes {$minutes} minutos para pagarla.");
     }
 
     public function pay(Request $request, Reservation $reservation): RedirectResponse
@@ -75,7 +101,7 @@ class ReservationController extends Controller
         return $this->attempt(function () use ($request, $reservation) {
             $reservation = $this->reservations->pay($reservation, ['card_token' => 'tok_visa'], $request->user());
 
-            return "Pago aprobado ({$reservation->payment_reference}).";
+            return "Pago aprobado para {$reservation->code} ({$reservation->payment_reference}).";
         });
     }
 
@@ -91,6 +117,17 @@ class ReservationController extends Controller
 
             return "Reserva {$reservation->code} → {$to->label()}.";
         });
+    }
+
+    /** POST /reservas/liberar-vencidas — la recepción libera ya las pendientes sin pago de SU hotel. */
+    public function expire(TenantManager $tenancy): RedirectResponse
+    {
+        $minutes = (int) config('reservations.pending_ttl_minutes');
+        $count = $this->reservations->expirePending($minutes, $tenancy->id());
+
+        return back()->with('status', $count === 0
+            ? "No hay reservas pendientes con más de {$minutes} minutos sin pago."
+            : "Se liberaron {$count} reserva(s) pendientes sin pago.");
     }
 
     /** Traduce los errores de negocio a mensajes en pantalla. */

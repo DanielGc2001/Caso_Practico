@@ -3,7 +3,7 @@ PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
 Runtime:       PHP 8.3.6
 Configuration: /home/claude/hotel/unidad3-saas-hoteles/src/phpunit.xml
 
-Time: 00:03.605, Memory: 71.00 MB
+Time: 00:02.740, Memory: 71.00 MB
 
 Authentication (Tests\Feature\Api\Authentication)
  ✔ Login returns a jwt with hotel and role claims
@@ -107,10 +107,21 @@ Tenant Isolation (Tests\Feature\Api\TenantIsolation)
  ✔ X tenant header must match the token
  ✔ New records get the hotel from the token not from the payload
 
+Web Screens (Tests\Feature\WebScreens)
+ ✔ Staff panel shows hotel indicators
+ ✔ Guest panel shows their own summary
+ ✔ Old dashboard url redirects to panel
+ ✔ Reception sees the board and guest sees only their reservations
+ ✔ Reception registers payment and check in from the board
+ ✔ Only admin can manage rooms
+ ✔ Admin can add a room type and a room
+ ✔ Release button only expires reservations of the current hotel
+ ✔ Guests cannot use the release button
+
 Web Tenant Isolation (Tests\Feature\WebTenantIsolation)
  ✔ Route model binding is scoped to the subdomain hotel
- ✔ Reservations page shows this hotels availability
+ ✔ Rooms page shows only this hotels room types
  ✔ A reservation can be made from the web
 
-OK (77 tests, 248 assertions)
-{"tool":"phpunit","result":"passed","tests":77,"passed":77,"assertions":248,"duration_ms":3606}
+OK (86 tests, 282 assertions)
+{"tool":"phpunit","result":"passed","tests":86,"passed":86,"assertions":282,"duration_ms":2740}

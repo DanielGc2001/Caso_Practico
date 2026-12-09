@@ -66,6 +66,30 @@ class Reservation extends Model
         return $this->hasMany(ReservationStatusHistory::class)->orderBy('id');
     }
 
+    /** Momento en que una reserva pendiente se libera si no se paga. */
+    public function pendingExpiresAt(): ?\Illuminate\Support\Carbon
+    {
+        if ($this->status !== ReservationStatus::Pendiente || ! $this->created_at) {
+            return null;
+        }
+
+        return $this->created_at->copy()->addMinutes((int) config('reservations.pending_ttl_minutes'));
+    }
+
+    /** ¿Ya se puede hacer el check-in? (desde el día de llegada y antes de la salida). */
+    public function canCheckInToday(): bool
+    {
+        return today()->gte($this->check_in) && today()->lt($this->check_out);
+    }
+
+    /** "Hab. 201 · Doble, Hab. 101 · Simple" */
+    public function roomsSummary(): string
+    {
+        return $this->stays
+            ->map(fn ($stay) => 'Hab. '.$stay->room?->number.' · '.$stay->roomType?->name)
+            ->join(', ');
+    }
+
     /** El personal ve todas las reservas del hotel; el huésped, solo las suyas. */
     public function scopeVisibleTo(Builder $query, User $user): void
     {

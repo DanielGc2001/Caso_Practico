@@ -93,10 +93,10 @@ Modelo: **una base de datos, aislamiento por columna `tenant_id`** con global sc
 - [x] `ReservationPolicy`: el huésped solo ve, paga y cancela lo suyo; el personal opera todo el hotel
 - [x] Jobs en cola: `SendReservationStatusNotification` y `GenerateReservationVoucher` (`afterCommit`)
 - [x] Tarea programada `reservas:expirar` (cada 5 min): cancela reservas pendientes sin pago y libera habitaciones
-- [x] Vista web `/reservations` (Blade) que reutiliza el mismo servicio
+- [x] Interfaz web Reservia (Blade + Tailwind + Alpine): `/panel` por rol, `/habitaciones` (catálogo con disponibilidad y administración), `/reservas` (tablero kanban para el personal, Mis reservas para el huésped), menú lateral y liberación de reservas vencidas; todo reutiliza `ReservationService`
 - [x] Corrección de seguridad: `ResolveTenant` corre antes del route-model binding
 - [x] Zona horaria `America/Guayaquil` para que "hoy" sea la fecha local del hotel
-- [x] 77 pruebas PHPUnit en verde (PostgreSQL y SQLite), colección Postman, evidencias de API y de concurrencia
+- [x] 86 pruebas PHPUnit en verde (PostgreSQL y SQLite), colección Postman, evidencias de API y de concurrencia
 
 ## Notas
 

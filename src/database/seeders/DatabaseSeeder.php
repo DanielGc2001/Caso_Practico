@@ -18,12 +18,12 @@ class DatabaseSeeder extends Seeder
         $pacifico = Tenant::firstOrCreate(['slug' => 'pacifico'], ['name' => 'Hotel Pacífico (Manta)']);
 
         $users = [
-            ['ana@andes.test', 'Ana Torres (Admin Andes)', $andes, 'admin'],
-            ['rita@andes.test', 'Rita Gómez (Recepción Andes)', $andes, 'recepcionista'],
-            ['hugo@andes.test', 'Hugo Pérez (Huésped)', $andes, 'huesped'],
-            ['paola@andes.test', 'Paola Ruiz (Huésped)', $andes, 'huesped'],
-            ['pedro@pacifico.test', 'Pedro Vera (Admin Pacífico)', $pacifico, 'admin'],
-            ['lucia@pacifico.test', 'Lucía Mora (Huésped)', $pacifico, 'huesped'],
+            ['ana@andes.test', 'Ana Torres', $andes, 'admin'],
+            ['rita@andes.test', 'Rita Gómez', $andes, 'recepcionista'],
+            ['hugo@andes.test', 'Hugo Pérez', $andes, 'huesped'],
+            ['paola@andes.test', 'Paola Ruiz', $andes, 'huesped'],
+            ['pedro@pacifico.test', 'Pedro Vera', $pacifico, 'admin'],
+            ['lucia@pacifico.test', 'Lucía Mora', $pacifico, 'huesped'],
         ];
 
         foreach ($users as [$email, $name, $tenant, $role]) {

@@ -44,14 +44,14 @@ class WebTenantIsolationTest extends TestCase
         $this->assertSame('Secreto Pacífico', Project::withoutGlobalScopes()->find($foreign->id)->name);
     }
 
-    public function test_reservations_page_shows_this_hotels_availability(): void
+    public function test_rooms_page_shows_only_this_hotels_room_types(): void
     {
         $type = $this->andes->roomTypes()->create(['code' => 'SUI', 'name' => 'Suite Andes', 'capacity' => 2, 'nightly_rate' => 150]);
         $this->andes->rooms()->create(['room_type_id' => $type->id, 'number' => '401']);
         $this->pacifico->roomTypes()->create(['code' => 'VMA', 'name' => 'Vista al mar', 'capacity' => 3, 'nightly_rate' => 95]);
 
         $this->actingAs($this->ana)
-            ->get('http://andes.localhost/reservations')
+            ->get('http://andes.localhost/habitaciones')
             ->assertOk()
             ->assertSee('Suite Andes')
             ->assertDontSee('Vista al mar');
@@ -64,13 +64,14 @@ class WebTenantIsolationTest extends TestCase
         $form = ['room_type_id' => $type->id, 'check_in' => today()->addDays(2)->toDateString(), 'check_out' => today()->addDays(4)->toDateString(), 'guests' => 2];
 
         $this->actingAs($this->ana)
-            ->post('http://andes.localhost/reservations', $form + ['quantity' => 1])
+            ->post('http://andes.localhost/reservas', $form + ['quantity' => 1])
+            ->assertRedirect(route('reservations.index'))
             ->assertSessionHas('status');
 
         // Segunda vez: la única suite ya está ocupada → mensaje de error en pantalla.
         $this->actingAs($this->ana)
-            ->from('http://andes.localhost/reservations')
-            ->post('http://andes.localhost/reservations', $form + ['quantity' => 1])
+            ->from('http://andes.localhost/habitaciones')
+            ->post('http://andes.localhost/reservas', $form + ['quantity' => 1])
             ->assertSessionHasErrors('reservation');
 
         $this->assertDatabaseCount('reservations', 1);

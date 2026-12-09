@@ -12,7 +12,9 @@ return [
     |
     */
 
-'secret' => env('JWT_SECRET') ?: env('APP_KEY'),
+    // "?:" y no un valor por defecto: una línea "JWT_SECRET=" vacía en .env también debe caer en APP_KEY.
+    'secret' => env('JWT_SECRET') ?: env('APP_KEY'),
+
     // Minutos de validez del token de acceso.
     'ttl' => (int) env('JWT_TTL', 60),
 

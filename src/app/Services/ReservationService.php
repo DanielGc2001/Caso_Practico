@@ -283,11 +283,14 @@ class ReservationService
      * Libera las reservas pendientes que no se pagaron a tiempo, para que
      * esas habitaciones vuelvan a ofrecerse. Lo ejecuta el scheduler.
      */
-    public function expirePending(int $minutes): int
+    public function expirePending(int $minutes, ?int $tenantId = null): int
     {
         $expired = 0;
 
+        // Sin $tenantId (comando programado) recorre todos los hoteles;
+        // con $tenantId (botón de la recepción) solo el hotel actual.
         Reservation::withoutGlobalScopes()
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
             ->where('status', ReservationStatus::Pendiente->value)
             ->where('created_at', '<', now()->subMinutes($minutes))
             ->orderBy('id')
